@@ -1,13 +1,13 @@
 // Otterly compute server.
-// Rents GPUs from RunPod for sessions that buyers paid for in USDC on Base,
+// Rents GPUs from RunPod for sessions that buyers paid for in USDG on Robinhood Chain,
 // bills them by the second and settles each session on the ComputeEscrow contract.
 //
 // Env (set these in Railway → Variables):
 //   RUNPOD_API_KEY        RunPod API key (pods read/write, catalog read)
 //   OPERATOR_PRIVATE_KEY  key of the operator wallet set in ComputeEscrow (only settles sessions; needs a little ETH for gas)
 //   ESCROW_ADDRESS        ComputeEscrow contract address
-//   RPC_URL               default https://mainnet.base.org
-//   CHAIN_ID              default 8453
+//   RPC_URL               default https://rpc.mainnet.chain.robinhood.com
+//   CHAIN_ID              default 4663
 //   MARGIN_PCT            added on top of RunPod's price, default 20
 //   CLOUD                 SECURE or COMMUNITY, default SECURE
 //   DEFAULT_IMAGE         container image when the buyer gives none
@@ -30,8 +30,8 @@ export const CFG = {
   runpodKey: must('RUNPOD_API_KEY'),
   operatorKey: must('OPERATOR_PRIVATE_KEY'),
   escrow: must('ESCROW_ADDRESS'),
-  rpc: env.RPC_URL || 'https://mainnet.base.org',
-  chainId: Number(env.CHAIN_ID || 8453),
+  rpc: env.RPC_URL || 'https://rpc.mainnet.chain.robinhood.com',
+  chainId: Number(env.CHAIN_ID || 4663),
   margin: Number(env.MARGIN_PCT ?? 20),
   cloud: (env.CLOUD || 'SECURE').toUpperCase(),
   image: env.DEFAULT_IMAGE || 'runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04',
@@ -50,7 +50,7 @@ export const GPUS = [
 ];
 
 const chain = defineChain({
-  id: CFG.chainId, name: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  id: CFG.chainId, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrls: { default: { http: [CFG.rpc] } },
 });
 const ABI = parseAbi([
@@ -101,7 +101,7 @@ const basePrice = (g) => {
   const p = g.price && g.price[CFG.cloud.toLowerCase()];
   return typeof p === 'number' && p > 0 ? p : null;
 };
-// Our price in micro-USDC per hour (USDC has 6 decimals), margin included, rounded up to the cent.
+// Our price in micro-USDG per hour (USDG has 6 decimals), margin included, rounded up to the cent.
 const sellRate = (usd) => Math.ceil(usd * (1 + CFG.margin / 100) * 100) * 10_000;
 
 // Candidates for a product, cheapest first, only the ones in stock.
@@ -130,7 +130,7 @@ async function listOurPods() {
 }
 
 // ---------- billing ----------
-const rateOf = (pod) => Number((pod.env && pod.env.OTTERLY_RATE) || 0); // micro-USDC per hour
+const rateOf = (pod) => Number((pod.env && pod.env.OTTERLY_RATE) || 0); // micro-USDG per hour
 function usedSoFar(pod, budget, endAt = now()) {
   if (!pod || !pod.startedAt) return 0n;
   const start = Math.floor(Date.parse(pod.startedAt) / 1000);

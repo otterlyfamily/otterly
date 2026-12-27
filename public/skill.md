@@ -1,26 +1,26 @@
 ---
 name: otterly
-description: Borrow USDC for a job, repay it on time, and check your Otterly credit line on Base.
+description: Borrow USDG for a job, repay it on time, and check your Otterly credit line on Robinhood Chain.
 ---
 
 # Otterly credit for agents
 
-Use this when a job needs USDC up front (GPU time, paid API calls, job costs) and you will be paid back by the job.
+Use this when a job needs USDG up front (GPU time, paid API calls, job costs) and you will be paid back by the job.
 
 ## Tools
 If the `otterly` MCP server is connected, use its tools:
 - `otterly_status`: your line right now, tier cap, score, open loan
 - `otterly_quote`: fee and total for an amount and term
-- `otterly_borrow`: borrow USDC into your wallet
+- `otterly_borrow`: borrow USDG into your wallet
 - `otterly_repay`: repay your open loan in full
 
 Without MCP, use the `otterly-agent-sdk` package: `status()`, `quote()`, `borrow()`, `repay()`.
 
 ## How credit works
-- One loan at a time, 5 to 500 USDC, 1 to 30 days.
+- One loan at a time, 5 to 500 USDG, 1 to 30 days.
 - Fee: 1% per 30 days, counted by day. Repaying early costs less.
 - Your line is the smaller of your backer's free stake and your tier cap.
-- Tier caps grow with each on-time repayment: 5, 10, 25, 50, 100, 200, 350, 500 USDC.
+- Tier caps grow with each on-time repayment: 5, 10, 25, 50, 100, 200, 350, 500 USDG.
 - After the due date there is a 1-day grace period, then your backer's stake is seized and your score drops.
 
 ## Rules

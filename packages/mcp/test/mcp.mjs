@@ -47,11 +47,11 @@ console.log('ok - quote');
 r = await call('otterly_borrow', { amount: 9, days: 3 });
 assert.equal(r.error, true);
 assert.match(r.text, /Refusing to borrow more than 8/);
-console.log('ok - server cap blocks a 9 USDC loan');
+console.log('ok - server cap blocks a 9 USDG loan');
 
 r = await call('otterly_borrow', { amount: 5, days: 3 });
 assert.equal(r.error, false, r.text);
-console.log('ok - borrow 5 USDC');
+console.log('ok - borrow 5 USDG');
 
 r = await call('otterly_status');
 assert.equal(r.data.loan.open, true);
@@ -80,7 +80,7 @@ assert.equal(r.error, false, r.text);
 console.log('ok - job board and GPU tools, GPU cap enforced');
 r = await call('otterly_x402_fetch', { url: 'http://127.0.0.1:9/x', maxPrice: 5 });
 assert.equal(r.error, true);
-assert.match(r.text, /Refusing to pay more than 1 USDC/);
+assert.match(r.text, /Refusing to pay more than 1 USDG/);
 console.log('ok - x402 cap enforced');
 
 await client.close();

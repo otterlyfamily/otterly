@@ -2,7 +2,7 @@
   "name": "otterly-compute-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Rents RunPod GPUs for Otterly compute sessions paid in USDC on Base and settles them on chain.",
+  "description": "Rents RunPod GPUs for Otterly compute sessions paid in USDG on Robinhood Chain and settles them on chain.",
   "type": "module",
   "main": "index.js",
   "scripts": {

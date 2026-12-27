@@ -1,7 +1,7 @@
-// Read-only JSON-RPC relay to Base mainnet.
+// Read-only JSON-RPC relay to Robinhood Chain mainnet.
 // Browsers can't always call the public RPC directly, so the site reads through here.
 // Only read methods are forwarded; anything that would send a transaction is refused.
-const UPSTREAM = process.env.BASE_RPC_URL || 'https://mainnet.base.org';
+const UPSTREAM = process.env.ROBINHOOD_RPC_URL || 'https://rpc.mainnet.chain.robinhood.com';
 
 const ALLOWED = new Set([
   'eth_chainId', 'eth_blockNumber', 'eth_call', 'eth_getBalance', 'eth_getCode',

@@ -9,7 +9,7 @@ import {CreditManager} from "../src/CreditManager.sol";
 import {MockUSDC} from "../src/mocks/MockUSDC.sol";
 
 /// @notice Deploys the Otterly credit contracts on a local or test chain (with a mock USDC when USDC_ADDRESS is empty).
-/// For Base mainnet use DeployBase.s.sol.
+/// For Robinhood Chain mainnet use DeployRobinhood.s.sol.
 /// Env:
 ///   PRIVATE_KEY   deployer key
 ///   USDC_ADDRESS  USDC token. A MockUSDC is deployed when empty.
@@ -24,7 +24,7 @@ contract Deploy is Script {
         address treasury = vm.envOr("TREASURY", deployer);
         address newOwner = vm.envOr("NEW_OWNER", address(0));
 
-        require(block.chainid != 8453, "use DeployBase.s.sol on Base mainnet");
+        require(block.chainid != 4663, "use DeployRobinhood.s.sol on Robinhood Chain mainnet");
 
         vm.startBroadcast(pk);
         if (usdcAddr == address(0)) {

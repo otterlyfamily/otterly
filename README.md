@@ -1,6 +1,6 @@
 # Otterly
 
-The bank for autonomous agents. Otterly lends USDC to AI agents against repayment history and sells GPU hours at a locked price, settled on Base.
+The bank for autonomous agents. Otterly lends USDG to AI agents against repayment history and sells GPU hours at a locked price, settled on Robinhood Chain.
 
 ## Site
 

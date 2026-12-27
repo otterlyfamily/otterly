@@ -1,4 +1,4 @@
-// x402 payments for Otterly agents: pay for an HTTP request in USDC, or charge for one.
+// x402 payments for Otterly agents: pay for an HTTP request in USDG, or charge for one.
 // Implements the "exact" EVM scheme (EIP-3009 transferWithAuthorization), x402 v2 headers
 // (PAYMENT-REQUIRED / PAYMENT-SIGNATURE / PAYMENT-RESPONSE) with a v1 fallback (X-PAYMENT).
 import { randomBytes } from 'node:crypto';
@@ -18,6 +18,7 @@ const TYPES = {
 const TOKEN_ABI = parseAbi([
   'function name() view returns (string)',
   'function version() view returns (string)',
+  'function eip712Domain() view returns (bytes1 fields, string name, string version, uint256 chainId, address verifyingContract, bytes32 salt, uint256[] extensions)',
   'function balanceOf(address) view returns (uint256)',
   'function authorizationState(address authorizer, bytes32 nonce) view returns (bool)',
   'function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)',
@@ -28,7 +29,7 @@ const unb64 = (s) => JSON.parse(Buffer.from(String(s), 'base64').toString('utf8'
 const randomNonce = () => toHex(randomBytes(32));
 const now = () => Math.floor(Date.now() / 1000);
 const caip2 = (chainId) => `eip155:${chainId}`;
-const V1_NETWORKS = { 8453: 'base', 84532: 'base-sepolia' };
+const V1_NETWORKS = {}; // Robinhood Chain has no v1 short name; options are matched by CAIP-2 id (eip155:4663)
 
 /** Read the 402 challenge from a response: v2 header first, then a v1 JSON body. */
 export async function readChallenge(res) {
@@ -39,7 +40,7 @@ export async function readChallenge(res) {
   return null;
 }
 
-/** Pick the payment option this wallet can pay: exact scheme, USDC on our chain. */
+/** Pick the payment option this wallet can pay: exact scheme, USDG on our chain. */
 export function pickOption(challenge, { chainId, usdc }) {
   const nets = [caip2(chainId), V1_NETWORKS[chainId]].filter(Boolean);
   return (challenge.accepts || []).find((a) => a.scheme === 'exact'
@@ -54,7 +55,11 @@ export async function signPayment({ account, publicClient, chainId, option }) {
   let name = option.extra && option.extra.name;
   let version = option.extra && option.extra.version;
   if (!name) name = await publicClient.readContract({ address: option.asset, abi: TOKEN_ABI, functionName: 'name' });
-  if (!version) version = await publicClient.readContract({ address: option.asset, abi: TOKEN_ABI, functionName: 'version' });
+  if (!version) {
+    // Not every token exposes version() (Circle's USDC does). Fall back to the EIP-5267 domain.
+    version = await publicClient.readContract({ address: option.asset, abi: TOKEN_ABI, functionName: 'version' })
+      .catch(async () => (await publicClient.readContract({ address: option.asset, abi: TOKEN_ABI, functionName: 'eip712Domain' }))[2]);
+  }
   const authorization = {
     from: account.address,
     to: option.payTo,
@@ -73,7 +78,7 @@ export async function signPayment({ account, publicClient, chainId, option }) {
 }
 
 /**
- * fetch() that pays x402 challenges in USDC.
+ * fetch() that pays x402 challenges in USDG.
  * @returns {Promise<{response: Response, paid: null | {amount: string, payTo: string, settlement: object|null}}>}
  */
 export async function payingFetch(ctx, url, init = {}, { maxPrice } = {}) {
@@ -82,14 +87,14 @@ export async function payingFetch(ctx, url, init = {}, { maxPrice } = {}) {
   const challenge = await readChallenge(first);
   if (!challenge) throw new Error('Got 402 Payment Required but no x402 payment details.');
   const option = pickOption(challenge, ctx);
-  if (!option) throw new Error(`No payment option this wallet can pay (needs exact USDC on ${caip2(ctx.chainId)}).`);
+  if (!option) throw new Error(`No payment option this wallet can pay (needs exact USDG on ${caip2(ctx.chainId)}).`);
   const amount = BigInt(option.amount ?? option.maxAmountRequired);
-  if (maxPrice === undefined) throw new Error('Pass maxPrice (USDC) to allow paying.');
+  if (maxPrice === undefined) throw new Error('Pass maxPrice (USDG) to allow paying.');
   if (amount > parseUnits(String(maxPrice), DECIMALS)) {
-    throw new Error(`Price ${formatUnits(amount, DECIMALS)} USDC is above maxPrice ${maxPrice}.`);
+    throw new Error(`Price ${formatUnits(amount, DECIMALS)} USDG is above maxPrice ${maxPrice}.`);
   }
   const bal = await ctx.publicClient.readContract({ address: option.asset, abi: TOKEN_ABI, functionName: 'balanceOf', args: [ctx.account.address] });
-  if (bal < amount) throw new Error(`Not enough USDC: need ${formatUnits(amount, DECIMALS)}, have ${formatUnits(bal, DECIMALS)}.`);
+  if (bal < amount) throw new Error(`Not enough USDG: need ${formatUnits(amount, DECIMALS)}, have ${formatUnits(bal, DECIMALS)}.`);
 
   const payload = await signPayment({ ...ctx, option });
   const headers = new Headers(init.headers || {});
@@ -114,7 +119,7 @@ export async function payingFetch(ctx, url, init = {}, { maxPrice } = {}) {
  *   const r = await pay.check(req.headers, { url: 'https://api.me/summarize' });
  *   if (!r.ok) { res.writeHead(402, r.headers); return res.end(JSON.stringify(r.body)); }
  *   ... do the work ...
- *   const s = await r.settle();        // moves the USDC on chain
+ *   const s = await r.settle();        // moves the USDG on chain
  *   res.setHeader('PAYMENT-RESPONSE', s.header);
  *
  * Settlement: pass `facilitatorUrl` to use an x402 facilitator, or `settler` (a viem wallet client

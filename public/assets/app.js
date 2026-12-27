@@ -11,8 +11,8 @@
       var d = Math.min(30, Math.max(1, parseInt(days.value, 10) || 1));
       var fee = a * 0.01 * d / 30;
       if (out('dayslabel')) out('dayslabel').textContent = d + (d === 1 ? ' day' : ' days');
-      out('fee').textContent = fmt(fee) + ' USDC';
-      out('total').textContent = fmt(a + fee) + ' USDC';
+      out('fee').textContent = fmt(fee) + ' USDG';
+      out('total').textContent = fmt(a + fee) + ' USDG';
       var due = new Date(Date.now() + d * 86400000);
       out('due').textContent = due.toISOString().slice(0, 10);
     }
@@ -26,7 +26,7 @@
     function run() {
       var v = Math.max(0, parseFloat(val.value) || 0), l = parseInt(ltv.value, 10);
       out('ltvlabel').textContent = l + '%';
-      out('max').textContent = fmt(v * l / 100) + ' USDC';
+      out('max').textContent = fmt(v * l / 100) + ' USDG';
       out('liq').textContent = fmt(v * l / 100 / 0.85) + ' USD';
     }
     val.addEventListener('input', run); ltv.addEventListener('input', run); run();

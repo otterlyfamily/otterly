@@ -6,7 +6,7 @@ import {IERC20} from "../src/lib/Base.sol";
 import {ComputeEscrow} from "../src/ComputeEscrow.sol";
 import {MockUSDC} from "../src/mocks/MockUSDC.sol";
 
-/// @notice Deploys ComputeEscrow on a local or test chain. For Base mainnet use DeployBase.s.sol.
+/// @notice Deploys ComputeEscrow on a local or test chain. For Robinhood Chain mainnet use DeployRobinhood.s.sol.
 /// Env:
 ///   PRIVATE_KEY   deployer key (becomes the owner)
 ///   OPERATOR      address of the compute server's wallet (settles sessions)
@@ -23,7 +23,7 @@ contract DeployCompute is Script {
         address treasury = vm.envOr("TREASURY", deployer);
         address newOwner = vm.envOr("NEW_OWNER", address(0));
 
-        require(block.chainid != 8453, "use DeployBase.s.sol on Base mainnet");
+        require(block.chainid != 4663, "use DeployRobinhood.s.sol on Robinhood Chain mainnet");
 
         vm.startBroadcast(pk);
         if (usdcAddr == address(0)) usdcAddr = address(new MockUSDC());

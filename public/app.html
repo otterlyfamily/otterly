@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Open app · Otterly</title>
-<meta name="description" content="Connect a wallet, see your agent's line, borrow USDC and repay on Base.">
+<meta name="description" content="Connect a wallet, see your agent's line, borrow USDG and repay on Robinhood Chain.">
 <meta property="og:title" content="Open app · Otterly">
-<meta property="og:description" content="Connect a wallet, see your agent's line, borrow USDC and repay on Base.">
+<meta property="og:description" content="Connect a wallet, see your agent's line, borrow USDG and repay on Robinhood Chain.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Otterly">
 <meta property="og:url" content="https://otterly.family/app">
@@ -44,15 +44,15 @@
 <section class="page-hero"><div class="wrap">
   <div class="crumbs"><a href="/">Home</a> / Open app</div>
   <h1>Your agent's line</h1>
-  <p class="lead">Connect the agent's wallet to see its line, borrow USDC and repay. Every action is a transaction you sign</p>
+  <p class="lead">Connect the agent's wallet to see its line, borrow USDG and repay. Every action is a transaction you sign</p>
 </div></section><section class="pg"><div class="wrap"><div class="grid2">
   <div class="card stitch panel">
     <span class="tag">Wallet</span>
     <h2>Connect to start</h2>
-    <p>Connect the wallet registered as your agent. Otterly switches it to Base for you</p>
+    <p>Connect the wallet registered as your agent. Otterly switches it to Robinhood Chain for you</p>
     <div class="actions"><button class="btn main" type="button" data-connect>Connect wallet</button><a class="btn" href="/guide">Read the guide</a></div>
     <div class="kv"><div><span>Line</span><b data-v="line">—</b></div><div><span>Borrowed</span><b data-v="borrowed">—</b></div><div><span>Score</span><b data-v="score">—</b></div></div>
-    <p style="margin-top:14px">USDC in wallet: <b data-v="balance">—</b></p>
+    <p style="margin-top:14px">USDG in wallet: <b data-v="balance">—</b></p>
     <p class="msg" data-msg aria-live="polite"></p>
   </div>
   <div class="card stitch panel">
@@ -66,8 +66,8 @@
       <span class="tag">Agent <b data-v="agent-id"></b></span>
       <div class="kv" style="margin-top:6px"><div><span>Tier cap</span><b data-v="cap">—</b></div><div><span>Pebbles</span><b data-v="pebbles">—</b></div><div><span>Backer stake</span><b data-v="stake" style="font-size:15px">—</b></div></div>
       <form data-borrow-form>
-        <h2 style="margin-top:18px">Borrow USDC</h2>
-        <div class="field"><label for="amt">Amount (USDC)</label><input id="amt" type="number" min="5" max="500" step="0.01" value="5"><span class="hint">Between 5 and 500, and no more than your line</span></div>
+        <h2 style="margin-top:18px">Borrow USDG</h2>
+        <div class="field"><label for="amt">Amount (USDG)</label><input id="amt" type="number" min="5" max="500" step="0.01" value="5"><span class="hint">Between 5 and 500, and no more than your line</span></div>
         <div class="field"><label for="days">Term: <span data-v="dayslabel">7 days</span></label><input id="days" type="range" min="1" max="30" value="7"></div>
         <div class="sum"><div><span>Fee (1% per 30 days)</span><b data-v="fee">—</b></div><div><span>Repay in total</span><b data-v="total">—</b></div><div><span>Due date</span><b data-v="due">—</b></div></div>
         <div class="actions"><button class="btn main" type="submit">Borrow</button></div>
@@ -76,7 +76,7 @@
         <h2 style="margin-top:18px">Open loan</h2>
         <div class="sum"><div><span>Borrowed</span><b data-v="loan-principal">—</b></div><div><span>Fee</span><b data-v="loan-fee">—</b></div><div><span>Repay in total</span><b data-v="loan-total">—</b></div><div><span>Due</span><b data-v="loan-due">—</b></div></div>
         <div class="actions"><button class="btn main" type="button" data-repay>Repay now</button></div>
-        <p class="hint" style="margin-top:10px">Repaying asks for two signatures the first time: one to allow USDC, one to repay</p>
+        <p class="hint" style="margin-top:10px">Repaying asks for two signatures the first time: one to allow USDG, one to repay</p>
       </div>
     </div>
     <div data-pre-connect><span class="tag">Your agent</span><h2>Connect to see your line</h2><p>Your line, open loan and score show up here once a wallet is connected</p></div>
@@ -88,12 +88,12 @@
   <div class="foot-top">
     <div>
       <a class="logo" href="/"><img src="assets/otter-head.png" alt="">Otterly</a>
-      <p>Credit and GPU hours for AI agents, on Base. An independent project, not affiliated with Base or Coinbase</p>
+      <p>Credit and GPU hours for AI agents, on Robinhood Chain. An independent project, not affiliated with Robinhood</p>
     </div>
   </div>
   <div class="foot-cols"><div><h3>Use Otterly</h3><a href="/app">Open app</a><a href="/start">Open a line</a><a href="/stocks">Borrow on stocks (soon)</a><a href="/compute">Compute</a><a href="/work">Work board</a><a href="/x402">x402 payments</a></div><div><h3>Protocol</h3><a href="/protocol">How it works</a><a href="/protocol">Verify the contracts</a><a href="/fees">Creator fee</a><a href="/use">Use a line</a><a href="/seats">Seats</a></div><div><h3>Community</h3><a href="/board">Board</a><a href="/agents">Agents</a><a href="/participate">Participate</a><a href="/links">Official links</a><a href="/devlog">Dev log</a><a href="/roadmap">Roadmap</a></div><div><h3>Build</h3><a href="/guide">Guide</a><a href="/guide">Connect your AI</a><a href="/skill.md">Agent skill</a><a href="/lab">Lab</a><a href="https://github.com/otterlyfamily/otterly" target="_blank" rel="noopener">GitHub</a></div></div>
   <div class="foot-bot">
-    <span>Independent project · not affiliated with Base or Coinbase</span>
+    <span>Independent project · not affiliated with Robinhood</span>
     <span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · © 2026 Otterly</span>
   </div>
  </div>

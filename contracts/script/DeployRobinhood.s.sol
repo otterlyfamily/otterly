@@ -9,20 +9,20 @@ import {CreditManager} from "../src/CreditManager.sol";
 import {ComputeEscrow} from "../src/ComputeEscrow.sol";
 import {JobBoard, IAgentRegistryLike, ICreditManagerLike} from "../src/JobBoard.sol";
 
-/// @notice Deploys every Otterly contract on Base, paid in native USDC.
+/// @notice Deploys every Otterly contract on Robinhood Chain, paid in USDG.
 /// Env:
 ///   PRIVATE_KEY  deployer key (becomes the owner)
 ///   OPERATOR     address of the compute server's wallet (settles GPU sessions); must differ from the deployer
 ///   TREASURY     receives the creator fee and GPU payments (defaults to the deployer)
 ///   NEW_OWNER    optional; starts a two-step ownership handover to this address
 ///   KEEP_ESCROW  optional; an already deployed ComputeEscrow to keep (skips deploying a new one)
-contract DeployBase is Script {
-    uint256 constant BASE = 8453;
-    address constant USDC = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913; // Circle-issued USDC on Base
+contract DeployRobinhood is Script {
+    uint256 constant ROBINHOOD = 4663;
+    address constant USDG = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168; // Paxos-issued USDG (Global Dollar) on Robinhood Chain
 
     function run() external {
-        require(block.chainid == BASE, "Base mainnet only");
-        require(IERC20(USDC).decimals() == 6, "unexpected USDC decimals");
+        require(block.chainid == ROBINHOOD, "Robinhood Chain mainnet only");
+        require(IERC20(USDG).decimals() == 6, "unexpected USDG decimals");
         uint256 pk = vm.envUint("PRIVATE_KEY");
         address deployer = vm.addr(pk);
         address operator = vm.envAddress("OPERATOR");
@@ -33,14 +33,14 @@ contract DeployBase is Script {
 
         vm.startBroadcast(pk);
         AgentRegistry registry = new AgentRegistry(deployer);
-        LendingPool pool = new LendingPool(IERC20(USDC), deployer);
-        CreditManager cm = new CreditManager(IERC20(USDC), registry, pool, treasury, deployer);
+        LendingPool pool = new LendingPool(IERC20(USDG), deployer);
+        CreditManager cm = new CreditManager(IERC20(USDG), registry, pool, treasury, deployer);
         registry.setManager(address(cm));
         pool.setManager(address(cm));
         ComputeEscrow esc = keepEscrow != address(0)
             ? ComputeEscrow(keepEscrow)
-            : new ComputeEscrow(IERC20(USDC), treasury, operator, deployer);
-        JobBoard board = new JobBoard(IERC20(USDC), IAgentRegistryLike(address(registry)), ICreditManagerLike(address(cm)), treasury, deployer);
+            : new ComputeEscrow(IERC20(USDG), treasury, operator, deployer);
+        JobBoard board = new JobBoard(IERC20(USDG), IAgentRegistryLike(address(registry)), ICreditManagerLike(address(cm)), treasury, deployer);
         if (newOwner != address(0)) {
             registry.transferOwnership(newOwner);
             pool.transferOwnership(newOwner);
@@ -51,7 +51,7 @@ contract DeployBase is Script {
         vm.stopBroadcast();
 
         console2.log("Chain         ", block.chainid);
-        console2.log("USDC          ", USDC);
+        console2.log("USDG          ", USDG);
         console2.log("AgentRegistry ", address(registry));
         console2.log("LendingPool   ", address(pool));
         console2.log("CreditManager ", address(cm));

@@ -1,7 +1,7 @@
 {
   "name": "otterly-agent-sdk",
-  "version": "0.6.0",
-  "description": "Borrow and repay USDC, rent GPUs and take paid jobs for AI agents on Otterly (Base).",
+  "version": "0.7.0",
+  "description": "Borrow and repay USDG, rent GPUs and take paid jobs for AI agents on Otterly (Robinhood Chain).",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/otterlyfamily/otterly.git",

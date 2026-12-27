@@ -54,7 +54,7 @@ try {
   await step('agent rents an RTX 4090 with a loan from its line', async () => {
     const r = await agent.rentGpu({ gpu: 'RTX4090', hours: 1, borrowDays: 7, maxBudget: 20 });
     sid = r.sessionId;
-    assert.equal(r.budget, '1'); // 0.83 for one hour, raised to the 1 USDC minimum
+    assert.equal(r.budget, '1'); // 0.83 for one hour, raised to the 1 USDG minimum
     assert.equal(r.loan.amount, '5');
     assert.equal((await agent.status()).loan.open, true);
   });

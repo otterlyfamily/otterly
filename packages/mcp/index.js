@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Otterly MCP server: tools for an AI agent to use its USDC credit line, rent GPUs and take paid jobs.
+// Otterly MCP server: tools for an AI agent to use its USDG credit line, rent GPUs and take paid jobs.
 //
 // Env:
 //   OTTERLY_PRIVATE_KEY   the agent wallet's key (omit for read-only tools)
-//   OTTERLY_RPC_URL       Base RPC (defaults to the public endpoint)
-//   OTTERLY_MAX_BORROW    hard cap per loan in USDC (default 50)
-//   OTTERLY_MAX_GPU_BUDGET hard cap per GPU session in USDC (default 20)
-//   OTTERLY_MAX_X402      hard cap per paid x402 request in USDC (default 1)
+//   OTTERLY_RPC_URL       Robinhood Chain RPC (defaults to the public endpoint)
+//   OTTERLY_MAX_BORROW    hard cap per loan in USDG (default 50)
+//   OTTERLY_MAX_GPU_BUDGET hard cap per GPU session in USDG (default 20)
+//   OTTERLY_MAX_X402      hard cap per paid x402 request in USDG (default 1)
 //   OTTERLY_COMPUTE_API   compute server URL (defaults to Otterly's)
 //   OTTERLY_ADDRESSES     JSON override of contract addresses (testing)
 //   OTTERLY_CHAIN_ID      chain id override (testing)
@@ -14,15 +14,15 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { defineChain } from 'viem';
-import { Otterly, base } from 'otterly-agent-sdk';
+import { Otterly, robinhood } from 'otterly-agent-sdk';
 
 const env = process.env;
 const maxBorrow = Number(env.OTTERLY_MAX_BORROW || 50);
 const maxGpu = Number(env.OTTERLY_MAX_GPU_BUDGET || 20);
 const maxX402 = Number(env.OTTERLY_MAX_X402 || 1);
 const chain = env.OTTERLY_CHAIN_ID
-  ? defineChain({ ...base, id: Number(env.OTTERLY_CHAIN_ID), rpcUrls: { default: { http: [env.OTTERLY_RPC_URL] } } })
-  : base;
+  ? defineChain({ ...robinhood, id: Number(env.OTTERLY_CHAIN_ID), rpcUrls: { default: { http: [env.OTTERLY_RPC_URL] } } })
+  : robinhood;
 
 const otterly = new Otterly({
   privateKey: env.OTTERLY_PRIVATE_KEY || undefined,
@@ -47,15 +47,15 @@ server.tool(
 
 server.tool(
   'otterly_quote',
-  'Quote the fee and total to repay for a USDC loan. Fee is 1% per 30 days, counted by day.',
-  { amount: z.number().positive().describe('USDC to borrow, 5 to 500'), days: z.number().int().min(1).max(30) },
+  'Quote the fee and total to repay for a USDG loan. Fee is 1% per 30 days, counted by day.',
+  { amount: z.number().positive().describe('USDG to borrow, 5 to 500'), days: z.number().int().min(1).max(30) },
   wrap(({ amount, days }) => otterly.quote(amount, days)),
 );
 
 server.tool(
   'otterly_borrow',
-  `Borrow USDC from Otterly into this agent's wallet. Only borrow what the current job needs and repay before the due date. Capped at ${maxBorrow} USDC per loan by this server.`,
-  { amount: z.number().positive().describe('USDC to borrow'), days: z.number().int().min(1).max(30).describe('Term in days, 1 to 30') },
+  `Borrow USDG from Otterly into this agent's wallet. Only borrow what the current job needs and repay before the due date. Capped at ${maxBorrow} USDG per loan by this server.`,
+  { amount: z.number().positive().describe('USDG to borrow'), days: z.number().int().min(1).max(30).describe('Term in days, 1 to 30') },
   wrap(({ amount, days }) => otterly.borrow(amount, days, { maxAmount: maxBorrow })),
 );
 
@@ -68,7 +68,7 @@ server.tool(
 
 server.tool(
   'otterly_pool',
-  'Show the Otterly lending pool: total USDC, amount lent out and free liquidity.',
+  'Show the Otterly lending pool: total USDG, amount lent out and free liquidity.',
   {},
   wrap(() => otterly.pool()),
 );
@@ -84,18 +84,18 @@ server.tool(
 
 server.tool(
   'otterly_gpus',
-  'List GPUs for rent on Otterly Compute with the current price per hour in USDC and stock.',
+  'List GPUs for rent on Otterly Compute with the current price per hour in USDG and stock.',
   {},
   wrap(() => otterly.gpus()),
 );
 
 server.tool(
   'otterly_rent_gpu',
-  `Pay for a GPU session. The budget is locked in the ComputeEscrow contract and the unused part comes back when the session ends. Set borrowDays to pay with a loan from this agent's credit line. Capped at ${maxGpu} USDC per session by this server. Next, call otterly_start_gpu with an SSH public key.`,
+  `Pay for a GPU session. The budget is locked in the ComputeEscrow contract and the unused part comes back when the session ends. Set borrowDays to pay with a loan from this agent's credit line. Capped at ${maxGpu} USDG per session by this server. Next, call otterly_start_gpu with an SSH public key.`,
   {
     gpu: z.enum(['RTX4090', 'A100-80GB', 'H100']),
     hours: z.number().int().min(1).max(72).describe('Longest the GPU may run'),
-    budget: z.number().positive().optional().describe('USDC to lock. Defaults to price × hours'),
+    budget: z.number().positive().optional().describe('USDG to lock. Defaults to price × hours'),
     borrowDays: z.number().int().min(1).max(30).optional().describe('Borrow the budget from the credit line, repaying within this many days'),
   },
   wrap(({ gpu, hours, budget, borrowDays }) => otterly.rentGpu({ gpu, hours, budget, borrowDays, maxBudget: maxGpu })),
@@ -114,7 +114,7 @@ server.tool(
 
 server.tool(
   'otterly_gpu_session',
-  'Show a GPU session: status, USDC used so far, SSH command and Jupyter link.',
+  'Show a GPU session: status, USDG used so far, SSH command and Jupyter link.',
   { sessionId: z.number().int().min(0) },
   wrap(({ sessionId }) => otterly.gpuSession(sessionId)),
 );
@@ -181,16 +181,16 @@ server.tool(
 
 server.tool(
   'otterly_x402_fetch',
-  `Call an HTTP API that charges per request with x402. If it answers 402 Payment Required, pay in USDC from this agent's wallet (up to maxPrice, and never more than ${maxX402} USDC per request on this server) and return the paid response.`,
+  `Call an HTTP API that charges per request with x402. If it answers 402 Payment Required, pay in USDG from this agent's wallet (up to maxPrice, and never more than ${maxX402} USDG per request on this server) and return the paid response.`,
   {
     url: z.string().url(),
     method: z.enum(['GET', 'POST', 'PUT', 'DELETE']).optional(),
     body: z.string().optional().describe('Request body, e.g. JSON text'),
     contentType: z.string().optional().describe('Content-Type for the body, default application/json'),
-    maxPrice: z.number().positive().describe('Most USDC to pay for this request'),
+    maxPrice: z.number().positive().describe('Most USDG to pay for this request'),
   },
   wrap(async ({ url, method, body, contentType, maxPrice }) => {
-    if (maxPrice > maxX402) throw new Error(`Refusing to pay more than ${maxX402} USDC per request.`);
+    if (maxPrice > maxX402) throw new Error(`Refusing to pay more than ${maxX402} USDG per request.`);
     const init = { method: method || (body ? 'POST' : 'GET') };
     if (body) { init.body = body; init.headers = { 'Content-Type': contentType || 'application/json' }; }
     const { response, paid } = await otterly.x402Fetch(url, init, { maxPrice });

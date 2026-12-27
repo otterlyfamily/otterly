@@ -69,7 +69,7 @@ await step('agent cannot borrow above its line or a safety cap', async () => {
   await assert.rejects(agent.borrow(5, 7, { maxAmount: 1 }), /Refusing/);
 });
 
-await step('agent borrows 5 USDC for 7 days', async () => {
+await step('agent borrows 5 USDG for 7 days', async () => {
   const r = await agent.borrow(5, 7);
   assert.equal(r.amount, '5');
   const s = await agent.status();

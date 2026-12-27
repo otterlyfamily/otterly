@@ -1,4 +1,4 @@
-// Otterly on-chain layer: reads from Base mainnet and sends transactions
+// Otterly on-chain layer: reads from Robinhood Chain mainnet and sends transactions
 // through the visitor's own wallet. Every write is signed by the visitor.
 import {
   createPublicClient, createWalletClient, custom, http, fallback, parseAbi, parseUnits, formatUnits, defineChain, isAddress,
@@ -6,29 +6,30 @@ import {
 } from 'https://cdn.jsdelivr.net/npm/viem@2.21.55/+esm';
 
 const chain = defineChain({
-  id: 8453,
-  name: 'Base',
+  id: 4663,
+  name: 'Robinhood Chain',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrls: { default: { http: ['https://mainnet.base.org'] } },
-  blockExplorers: { default: { name: 'Blockscout', url: 'https://base.blockscout.com' } },
+  rpcUrls: { default: { http: ['https://rpc.mainnet.chain.robinhood.com'] } },
+  blockExplorers: { default: { name: 'Blockscout', url: 'https://robinhoodchain.blockscout.com' } },
 });
 
+// USDG (Global Dollar, issued by Paxos) on Robinhood Chain. The Otterly contracts are filled in once they are deployed on Robinhood Chain.
 const ADDR = {
-  usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
-  registry: '0x9eA66739bbE3F543397cc5CbAACC48DE6306D774',
-  pool: '0x3E7E80f1ff1B9175337e4012b1B72cBA6693F760',
-  cm: '0xfE96F1b7249B74DEd980dD332fFc48E146fcF676',
+  usdc: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
+  registry: '',
+  pool: '',
+  cm: '',
 };
 
 // GPU compute. Both are filled in once ComputeEscrow is deployed and the compute server is live.
 const COMPUTE = {
-  escrow: '0x87940B58b315624cec62fa4546e950035BE04Ad2',
-  api: 'https://otterly-production-a8a9faea.up.railway.app',
+  escrow: '',
+  api: '',
 };
 if (COMPUTE.escrow) ADDR.escrow = COMPUTE.escrow;
 
 // Work board. Filled in once JobBoard is deployed.
-const JOBS = '0x907F714a8c8F563312c551402BA5Ad8B49d2A58A';
+const JOBS = '';
 if (JOBS) ADDR.jobs = JOBS;
 
 const ABI = {
@@ -95,11 +96,13 @@ ABI.jobs = parseAbi([
   'event JobPosted(uint256 indexed id, address indexed client, uint256 budget, uint64 deadline, uint16 minScore, string title)',
 ]);
 
-const PUBLIC_RPC = 'https://mainnet.base.org';
+const PUBLIC_RPC = 'https://rpc.mainnet.chain.robinhood.com';
 // Reads go through the site's relay first (no browser limits), then the public RPC.
 // Once a wallet is connected, its own connection is tried first.
 let pub = createPublicClient({ chain, transport: fallback([http('/api/rpc'), http(PUBLIC_RPC)]) });
-const read = (c, fn, args = []) => pub.readContract({ address: ADDR[c], abi: ABI[c], functionName: fn, args });
+const NOT_LIVE = 'Otterly is not live on Robinhood Chain yet';
+const addrOf = (c) => { if (!ADDR[c]) throw new Error(NOT_LIVE); return ADDR[c]; };
+const read = async (c, fn, args = []) => pub.readContract({ address: addrOf(c), abi: ABI[c], functionName: fn, args });
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -203,7 +206,7 @@ async function needWallet() {
 async function send(c, fn, args, label) {
   await needWallet();
   say(`${label}: confirm in your wallet…`);
-  const hash = await wallet.writeContract({ address: ADDR[c], abi: ABI[c], functionName: fn, args, account, chain });
+  const hash = await wallet.writeContract({ address: addrOf(c), abi: ABI[c], functionName: fn, args, account, chain });
   say(`${label}: waiting for the chain… ${txLink(hash)}`);
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== 'success') throw new Error(`${label} failed. ${txLink(hash)}`);
@@ -212,9 +215,9 @@ async function send(c, fn, args, label) {
 }
 
 async function approveIfNeeded(spender, amount) {
-  const have = await read('usdc', 'allowance', [account, ADDR[spender]]);
+  const have = await read('usdc', 'allowance', [account, addrOf(spender)]);
   if (have >= amount) return;
-  await send('usdc', 'approve', [ADDR[spender], amount], 'Approve USDC');
+  await send('usdc', 'approve', [addrOf(spender), amount], 'Approve USDG');
 }
 
 function guard(fn) {
@@ -260,7 +263,7 @@ async function pageApp() {
     if (!account) return;
     const [bal, id] = await Promise.all([read('usdc', 'balanceOf', [account]), read('registry', 'agentOfWallet', [account])]);
     $('[data-pre-connect]').hidden = true;
-    set('balance', usd(bal) + ' USDC');
+    set('balance', usd(bal) + ' USDG');
     if (id === 0n) {
       box.hidden = true;
       $('[data-no-agent]').hidden = false;
@@ -282,9 +285,9 @@ async function pageApp() {
     $('[data-loan]').hidden = !open;
     $('[data-borrow-form]').hidden = open;
     if (open) {
-      set('loan-principal', usd(loan[0]) + ' USDC');
-      set('loan-fee', usd(loan[1]) + ' USDC');
-      set('loan-total', usd(loan[0] + loan[1]) + ' USDC');
+      set('loan-principal', usd(loan[0]) + ' USDG');
+      set('loan-fee', usd(loan[1]) + ' USDG');
+      set('loan-total', usd(loan[0] + loan[1]) + ' USDG');
       set('loan-due', new Date(Number(loan[3]) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC');
     }
   }
@@ -293,7 +296,7 @@ async function pageApp() {
     set('dayslabel', d + (d === '1' ? ' day' : ' days'));
     try {
       const fee = await read('cm', 'quoteFee', [toUnits(amt), BigInt(d)]);
-      set('fee', usd(fee) + ' USDC'); set('total', usd(toUnits(amt) + fee) + ' USDC');
+      set('fee', usd(fee) + ' USDG'); set('total', usd(toUnits(amt) + fee) + ' USDG');
       set('due', new Date(Date.now() + Number(d) * 86400000).toISOString().slice(0, 10));
     } catch (e) { set('fee', '—'); }
   }
@@ -335,7 +338,7 @@ async function pageParticipate() {
     set('pool-size', usd(ta)); set('pool-util', ta > 0n ? (Number(tb * 10000n / ta) / 100).toFixed(1) + '%' : '0%'); set('pool-liq', usd(liq));
     if (account) {
       const [mine, bal] = await Promise.all([read('pool', 'balanceOfAssets', [account]), read('usdc', 'balanceOf', [account])]);
-      set('my-pool', usd(mine) + ' USDC'); set('balance', usd(bal) + ' USDC');
+      set('my-pool', usd(mine) + ' USDG'); set('balance', usd(bal) + ' USDG');
     }
   }
   async function refreshBacking() {
@@ -344,7 +347,7 @@ async function pageParticipate() {
     const id = BigInt(v);
     const [b, a] = await Promise.all([read('cm', 'backing', [id]), read('registry', 'agents', [id])]);
     if (a[1] === '0x0000000000000000000000000000000000000000') { set('backing', 'No agent with this number'); return; }
-    set('backing', `Agent #${id} · wallet ${short(a[1])} · staked ${usd(b[1])} USDC (${usd(b[2])} covering a loan)` +
+    set('backing', `Agent #${id} · wallet ${short(a[1])} · staked ${usd(b[1])} USDG (${usd(b[2])} covering a loan)` +
       (b[0] !== '0x0000000000000000000000000000000000000000' ? ` · backer ${short(b[0])}` : ' · no backer yet'));
   }
   refreshPool().catch(() => {});
@@ -396,7 +399,7 @@ async function pageBoard() {
     for (const r of rows.sort((x, y) => Number(y.score - x.score))) {
       const tr = document.createElement('tr');
       tr.dataset.row = '';
-      const cells = [`#${r.id} · ${short(r.a[1])}`, String(r.score), String(r.a[3]), r.loan[4] ? usd(r.loan[0]) + ' USDC' : '—', usd(r.line) + ' USDC'];
+      const cells = [`#${r.id} · ${short(r.a[1])}`, String(r.score), String(r.a[3]), r.loan[4] ? usd(r.loan[0]) + ' USDG' : '—', usd(r.line) + ' USDG'];
       cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i) td.className = 'num'; tr.appendChild(td); });
       tbody.appendChild(tr);
     }
@@ -431,7 +434,7 @@ async function pageCompute() {
     const key = $('#c-gpu').value;
     const p = prices[key];
     const hrs = Math.max(1, Math.min(72, Number($('#c-hrs').value) || 1));
-    set('c-rate', p ? `${p.toFixed(2)} USDC/hr` : 'Out of stock');
+    set('c-rate', p ? `${p.toFixed(2)} USDG/hr` : 'Out of stock');
     if (!p) { set('c-time', '—'); return; }
     if (fromHours) $('#c-budget').value = Math.max(1, Math.ceil(p * hrs * 100) / 100).toFixed(2);
     const budget = Number($('#c-budget').value) || 0;
@@ -443,7 +446,7 @@ async function pageCompute() {
       const tr = $(`tr[data-gpu="${g.key}"]`);
       if (g.pricePerHour) prices[g.key] = g.pricePerHour;
       if (tr) {
-        $('[data-price]', tr).textContent = g.pricePerHour ? `${g.pricePerHour.toFixed(2)} USDC/hr` : '—';
+        $('[data-price]', tr).textContent = g.pricePerHour ? `${g.pricePerHour.toFixed(2)} USDG/hr` : '—';
         $('[data-stock]', tr).textContent = g.inStock ? 'Available' : 'Out of stock';
       }
     }
@@ -464,7 +467,7 @@ async function pageCompute() {
     const days = BigInt(Math.max(1, Math.min(30, Math.floor(Number($('#c-days').value) || 7))));
     let fee = 0n;
     try { fee = await read('cm', 'quoteFee', [amount, days]); } catch (e) { /* keep 0 */ }
-    set('c-loan', `${usd(amount)} USDC + ${usd(fee)} fee`);
+    set('c-loan', `${usd(amount)} USDG + ${usd(fee)} fee`);
     return { amount, days, fee };
   }
   credit.addEventListener('change', () => loanQuote());
@@ -479,7 +482,7 @@ async function pageCompute() {
     if (!prices[key]) throw new Error(`${GPU_LABEL[key]} is out of stock right now`);
     const hrs = BigInt(Math.max(1, Math.min(72, Math.floor(Number($('#c-hrs').value) || 1))));
     const budget = toUnits($('#c-budget').value);
-    if (budget < 1_000_000n) throw new Error('The minimum budget is 1 USDC');
+    if (budget < 1_000_000n) throw new Error('The minimum budget is 1 USDG');
     if (credit.checked) {
       agentId = await read('registry', 'agentOfWallet', [account]);
       if (agentId === 0n) throw new Error('This wallet is not a registered agent wallet. Register on the Open a line page first');
@@ -487,7 +490,7 @@ async function pageCompute() {
       const [, , , , open] = await read('cm', 'loans', [agentId]);
       if (open) throw new Error('This agent already has an open loan. Repay it first');
       const line = await read('cm', 'lineOf', [agentId]);
-      if (line < q.amount) throw new Error(`The line allows ${usd(line)} USDC right now. Lower the budget or ask the backer to stake more`);
+      if (line < q.amount) throw new Error(`The line allows ${usd(line)} USDG right now. Lower the budget or ask the backer to stake more`);
       await send('cm', 'borrow', [agentId, q.amount, q.days], 'Borrow from credit line');
     }
     await approveIfNeeded('escrow', budget);
@@ -495,7 +498,7 @@ async function pageCompute() {
     const ev = parseEventLogs({ abi: ABI.escrow, logs: rc.logs, eventName: 'SessionOpened' })[0];
     if (ev) {
       $('#c-id').value = String(ev.args.id);
-      say(`Session #${ev.args.id} is paid${credit.checked ? ' with borrowed USDC' : ''}. Now paste your SSH public key in step 2 and start the GPU ${txLink(rc.transactionHash)}`, 'ok');
+      say(`Session #${ev.args.id} is paid${credit.checked ? ' with borrowed USDG' : ''}. Now paste your SSH public key in step 2 and start the GPU ${txLink(rc.transactionHash)}`, 'ok');
     }
     await loadSessions();
   }));
@@ -620,7 +623,7 @@ async function pageWork() {
     detail.hidden = false;
     detail.innerHTML = `<span class="tag">Job #${id} · ${JOB_STATUS[j.status]}</span>
       <h2>${esc(j.title)}</h2>
-      <div class="sum"><div><span>Pays</span><b>${usd(j.budget)} USDC</b></div><div><span>Deliver by</span><b>${fmtDate(j.deadline)}</b></div><div><span>Client</span><b>${short(j.client)}</b></div>${j.agentId ? `<div><span>Agent</span><b>#${j.agentId}</b></div>` : ''}${j.status === 3 ? `<div><span>Review ends</span><b>${fmtDate(reviewEnds)}</b></div>` : ''}</div>
+      <div class="sum"><div><span>Pays</span><b>${usd(j.budget)} USDG</b></div><div><span>Deliver by</span><b>${fmtDate(j.deadline)}</b></div><div><span>Client</span><b>${short(j.client)}</b></div>${j.agentId ? `<div><span>Agent</span><b>#${j.agentId}</b></div>` : ''}${j.status === 3 ? `<div><span>Review ends</span><b>${fmtDate(reviewEnds)}</b></div>` : ''}</div>
       ${j.details ? `<div class="prose"><p style="white-space:pre-wrap">${esc(j.details)}</p></div>` : ''}
       ${j.result ? `<h3 style="margin-top:18px">Delivered work</h3><div class="prose"><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(j.result)}</p></div>` : ''}
       ${j.status === 2 && isAgent ? `<div class="field" style="margin-top:16px"><label for="j-result">Your result (text or a link)</label><textarea id="j-result" rows="4" maxlength="4000"></textarea></div><div class="actions"><button class="btn main" type="button" data-submit>Submit the work</button></div>` : ''}
@@ -683,9 +686,9 @@ async function pageDashboard() {
     gate.hidden = true; body.hidden = false;
     say('Loading…');
     const treasury = await read('cm', 'treasury');
-    set('d-treasury', usd(await usdcBal(treasury)) + ' USDC');
+    set('d-treasury', usd(await usdcBal(treasury)) + ' USDG');
     const [assets, borrowed, liq] = await Promise.all([read('pool', 'totalAssets'), read('pool', 'totalBorrowed'), read('pool', 'liquidity')]);
-    set('d-pool', usd(assets) + ' USDC');
+    set('d-pool', usd(assets) + ' USDG');
     set('d-pool2', `${usd(borrowed)} borrowed · ${usd(liq)} free`);
 
     if (ADDR.escrow) {
@@ -694,7 +697,7 @@ async function pageDashboard() {
       const eth = Number(formatUnits(gas, 18));
       set('d-opgas', eth.toFixed(5) + ' ETH');
       set('d-opnote', eth < 0.0005 ? '⚠ Low. Send a little ETH to ' + short(op) : 'ETH on ' + short(op));
-      set('d-escrow', usd(await usdcBal(ADDR.escrow)) + ' USDC');
+      set('d-escrow', usd(await usdcBal(ADDR.escrow)) + ' USDG');
       try {
         const h = await api('/health');
         const { gpus } = await api('/gpus');
@@ -732,13 +735,13 @@ async function pageDashboard() {
       const late = now > Number(l[3]);
       const tr = document.createElement('tr');
       tr.dataset.row = '';
-      tr.innerHTML = `<td>#${id}</td><td class="num">${usd(l[0] + l[1])} USDC</td><td>${fmtDate(l[3])}</td><td>${late ? '⚠ Overdue' : 'On time'}</td>`;
+      tr.innerHTML = `<td>#${id}</td><td class="num">${usd(l[0] + l[1])} USDG</td><td>${fmtDate(l[3])}</td><td>${late ? '⚠ Overdue' : 'On time'}</td>`;
       lb.appendChild(tr);
     }
     $('[data-none]', lb).hidden = open > 0;
 
     if (ADDR.jobs) {
-      set('d-jobs', usd(await usdcBal(ADDR.jobs)) + ' USDC');
+      set('d-jobs', usd(await usdcBal(ADDR.jobs)) + ' USDG');
       const db = $('#d-disputes tbody');
       $$('tr[data-row]', db).forEach((r) => r.remove());
       const jc = Number(await read('jobs', 'jobCount'));
@@ -770,7 +773,7 @@ async function pageDashboard() {
 }
 
 // ---------- seats ----------
-const SEAT_MIN = 100_000_000n; // 100 USDC
+const SEAT_MIN = 100_000_000n; // 100 USDG
 const SEAT_COUNT = 100;
 async function seatList() {
   const n = Number(await read('registry', 'agentCount'));
@@ -799,7 +802,7 @@ async function pageSeats() {
     for (const s of seats) {
       const tr = document.createElement('tr');
       tr.dataset.row = '';
-      tr.innerHTML = `<td><b>#${s.seat}</b></td><td>${short(s.backer)}</td><td class="num">${usd(s.staked)} USDC</td><td>${s.agents.map((a) => '#' + a).join(', ')}</td>`;
+      tr.innerHTML = `<td><b>#${s.seat}</b></td><td>${short(s.backer)}</td><td class="num">${usd(s.staked)} USDG</td><td>${s.agents.map((a) => '#' + a).join(', ')}</td>`;
       tb.appendChild(tr);
     }
   } catch (e) { set('seats-taken', '0'); }

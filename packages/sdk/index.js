@@ -1,4 +1,4 @@
-// Otterly agent SDK: credit lines in USDC for AI agents on Base.
+// Otterly agent SDK: credit lines in USDG for AI agents on Robinhood Chain.
 import {
   createPublicClient, createWalletClient, http, parseAbi, parseUnits, formatUnits, defineChain, isAddress,
   keccak256, stringToHex, hexToString, parseEventLogs,
@@ -8,26 +8,26 @@ import { payingFetch, createPaywall } from './x402.js';
 
 export { payingFetch, createPaywall, readChallenge, pickOption, signPayment } from './x402.js';
 
-export const base = defineChain({
-  id: 8453,
-  name: 'Base',
+export const robinhood = defineChain({
+  id: 4663,
+  name: 'Robinhood Chain',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrls: { default: { http: ['https://mainnet.base.org'] } },
-  blockExplorers: { default: { name: 'Blockscout', url: 'https://base.blockscout.com' } },
+  rpcUrls: { default: { http: ['https://rpc.mainnet.chain.robinhood.com'] } },
+  blockExplorers: { default: { name: 'Blockscout', url: 'https://robinhoodchain.blockscout.com' } },
 });
 
-/** Otterly contracts on Base mainnet. */
+/** Otterly contracts on Robinhood Chain mainnet. `usdc` is the stablecoin slot: USDG (Paxos). The rest are filled in once they are deployed. */
 export const MAINNET = {
-  usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
-  registry: '0x9eA66739bbE3F543397cc5CbAACC48DE6306D774',
-  pool: '0x3E7E80f1ff1B9175337e4012b1B72cBA6693F760',
-  creditManager: '0xfE96F1b7249B74DEd980dD332fFc48E146fcF676',
-  computeEscrow: '0x87940B58b315624cec62fa4546e950035BE04Ad2',
-  jobBoard: '0x907F714a8c8F563312c551402BA5Ad8B49d2A58A',
+  usdc: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
+  registry: '',
+  pool: '',
+  creditManager: '',
+  computeEscrow: '',
+  jobBoard: '',
 };
 
 /** Otterly compute server (starts and stops GPUs, settles sessions). */
-export const COMPUTE_API = 'https://otterly-production-a8a9faea.up.railway.app';
+export const COMPUTE_API = '';
 
 /** GPUs sold on Otterly Compute. */
 export const GPUS = ['RTX4090', 'A100-80GB', 'H100'];
@@ -109,13 +109,13 @@ export class Otterly {
   /**
    * @param {object} [opts]
    * @param {string} [opts.privateKey]  key of the wallet that signs (agent, owner, lender or backer). Omit for read-only use.
-   * @param {string} [opts.rpcUrl]      Base RPC. Defaults to the public endpoint.
+   * @param {string} [opts.rpcUrl]      Robinhood Chain RPC. Defaults to the public endpoint.
    * @param {object} [opts.addresses]   contract addresses. Defaults to mainnet.
-   * @param {object} [opts.chain]       viem chain. Defaults to Base mainnet.
+   * @param {object} [opts.chain]       viem chain. Defaults to Robinhood Chain mainnet.
    * @param {string} [opts.computeApi]  compute server URL. Defaults to Otterly's.
    */
   constructor(opts = {}) {
-    this.chain = opts.chain || base;
+    this.chain = opts.chain || robinhood;
     this.computeApi = (opts.computeApi || COMPUTE_API).replace(/\/$/, '');
     this.addresses = { ...MAINNET, ...(opts.addresses || {}) };
     const transport = http(opts.rpcUrl || this.chain.rpcUrls.default.http[0]);
@@ -129,14 +129,20 @@ export class Otterly {
   /** Address of the signing wallet, if any. */
   get address() { return this.account ? this.account.address : undefined; }
 
-  _read(contract, functionName, args = []) {
+  _addr(contract) {
     const address = contract === 'erc20' ? this.addresses.usdc : this.addresses[contract];
+    if (!address) throw new Error(`Otterly ${contract} is not deployed on this chain yet. Pass its address in opts.addresses.`);
+    return address;
+  }
+
+  async _read(contract, functionName, args = []) {
+    const address = this._addr(contract);
     return this.publicClient.readContract({ address, abi: ABI[contract], functionName, args });
   }
 
   async _write(contract, functionName, args) {
     if (!this.walletClient) throw new Error('This action needs a privateKey.');
-    const address = contract === 'erc20' ? this.addresses.usdc : this.addresses[contract];
+    const address = this._addr(contract);
     const { request } = await this.publicClient.simulateContract({ address, abi: ABI[contract], functionName, args, account: this.account });
     const hash = await this.walletClient.writeContract(request);
     const receipt = await this.publicClient.waitForTransactionReceipt({ hash });
@@ -146,7 +152,7 @@ export class Otterly {
   }
 
   async _approve(spender, amount) {
-    const allowance = await this._read('erc20', 'allowance', [this.address, this.addresses[spender]]);
+    const allowance = await this._read('erc20', 'allowance', [this.address, this._addr(spender)]);
     if (allowance >= amount) return null;
     return this._write('erc20', 'approve', [this.addresses[spender], amount]);
   }
@@ -194,7 +200,7 @@ export class Otterly {
     };
   }
 
-  /** Fee and total to repay for a loan of `amount` USDC over `days` days. */
+  /** Fee and total to repay for a loan of `amount` USDG over `days` days. */
   async quote(amount, days) {
     const amt = toUnits(amount);
     const fee = await this._read('creditManager', 'quoteFee', [amt, BigInt(days)]);
@@ -233,8 +239,8 @@ export class Otterly {
   }
 
   /**
-   * Borrow USDC. The signer must be the agent's wallet.
-   * @param {number|string} amount  USDC, e.g. 5 or "12.5"
+   * Borrow USDG. The signer must be the agent's wallet.
+   * @param {number|string} amount  USDG, e.g. 5 or "12.5"
    * @param {number} days           1 to 30
    * @param {object} [opts]
    * @param {number|string} [opts.maxAmount] refuse to borrow above this, as a safety cap
@@ -242,15 +248,15 @@ export class Otterly {
   async borrow(amount, days, opts = {}) {
     const id = await this._resolveId();
     const amt = toUnits(amount);
-    if (opts.maxAmount !== undefined && amt > toUnits(opts.maxAmount)) throw new Error(`Refusing to borrow more than ${opts.maxAmount} USDC.`);
+    if (opts.maxAmount !== undefined && amt > toUnits(opts.maxAmount)) throw new Error(`Refusing to borrow more than ${opts.maxAmount} USDG.`);
     const line = await this._read('creditManager', 'lineOf', [id]);
-    if (amt > line) throw new Error(`Line is ${fmt(line)} USDC; cannot borrow ${fmt(amt)}.`);
+    if (amt > line) throw new Error(`Line is ${fmt(line)} USDG; cannot borrow ${fmt(amt)}.`);
     const q = await this.quote(amt, days);
     const tx = await this._write('creditManager', 'borrow', [id, amt, BigInt(days)]);
     return { tx, ...q };
   }
 
-  /** Repay the agent's open loan in full (approves USDC if needed). Anyone can repay any agent. */
+  /** Repay the agent's open loan in full (approves USDG if needed). Anyone can repay any agent. */
   async repay(agentId) {
     const id = await this._resolveId(agentId);
     const loan = await this._read('creditManager', 'loans', [id]);
@@ -261,7 +267,7 @@ export class Otterly {
     return { tx, approveTx, paid: fmt(total) };
   }
 
-  /** Deposit USDC into the lending pool. */
+  /** Deposit USDG into the lending pool. */
   async deposit(amount) {
     const amt = toUnits(amount);
     const approveTx = await this._approve('pool', amt);
@@ -279,7 +285,7 @@ export class Otterly {
     return { tx: await this._write('pool', 'withdraw', [shares]) };
   }
 
-  /** Stake USDC behind an agent as its backer. */
+  /** Stake USDG behind an agent as its backer. */
   async back(agentId, amount) {
     const amt = toUnits(amount);
     const approveTx = await this._approve('creditManager', amt);
@@ -301,17 +307,17 @@ export class Otterly {
     return data;
   }
 
-  /** GPUs with the current price per hour in USDC and whether they are in stock. */
+  /** GPUs with the current price per hour in USDG and whether they are in stock. */
   async gpus() {
     return (await this._api('/gpus')).gpus;
   }
 
   /**
-   * Pay for a GPU session. The budget is held by the ComputeEscrow contract; unused USDC comes back.
+   * Pay for a GPU session. The budget is held by the ComputeEscrow contract; unused USDG comes back.
    * @param {object} o
    * @param {string} o.gpu            'RTX4090', 'A100-80GB' or 'H100'
    * @param {number} o.hours          1 to 72
-   * @param {number|string} [o.budget] USDC to lock. Defaults to price × hours.
+   * @param {number|string} [o.budget] USDG to lock. Defaults to price × hours.
    * @param {number} [o.borrowDays]   borrow the budget from this agent's credit line first, repaying within this many days
    * @param {number|string} [o.maxBudget] refuse to lock more than this, as a safety cap
    */
@@ -327,10 +333,10 @@ export class Otterly {
     } else amt = toUnits(budget);
     const min = await this._read('computeEscrow', 'minBudget');
     if (amt < min) {
-      if (budget !== undefined) throw new Error(`The minimum budget is ${fmt(min)} USDC.`);
+      if (budget !== undefined) throw new Error(`The minimum budget is ${fmt(min)} USDG.`);
       amt = min;
     }
-    if (maxBudget !== undefined && amt > toUnits(maxBudget)) throw new Error(`Refusing to lock more than ${maxBudget} USDC.`);
+    if (maxBudget !== undefined && amt > toUnits(maxBudget)) throw new Error(`Refusing to lock more than ${maxBudget} USDG.`);
     let loan = null;
     if (borrowDays) {
       const want = amt < 5_000_000n ? 5_000_000n : amt;
@@ -350,7 +356,7 @@ export class Otterly {
     return this._api(`/sessions/${sessionId}/start`, { publicKey, image, signature });
   }
 
-  /** Session status, USDC used so far and SSH/Jupyter details. */
+  /** Session status, USDG used so far and SSH/Jupyter details. */
   async gpuSession(sessionId) {
     return this._api(`/sessions/${sessionId}`);
   }
@@ -409,7 +415,7 @@ export class Otterly {
   /** Post a job and lock its pay. */
   async postJob({ title, details = '', pays, days = 3, minScore = 0, maxPay } = {}) {
     const amt = toUnits(pays);
-    if (maxPay !== undefined && amt > toUnits(maxPay)) throw new Error(`Refusing to post a job paying more than ${maxPay} USDC.`);
+    if (maxPay !== undefined && amt > toUnits(maxPay)) throw new Error(`Refusing to post a job paying more than ${maxPay} USDG.`);
     const deadline = BigInt(Math.floor(Date.now() / 1000) + Math.round(Number(days) * 86400));
     const approveTx = await this._approve('jobBoard', amt);
     const tx = await this._write('jobBoard', 'post', [title, details, amt, deadline, Number(minScore)]);
@@ -443,11 +449,11 @@ export class Otterly {
   // ---------- x402 (pay or charge per request) ----------
 
   /**
-   * fetch() that pays x402 "402 Payment Required" challenges in USDC from this wallet.
+   * fetch() that pays x402 "402 Payment Required" challenges in USDG from this wallet.
    * @param {string} url
    * @param {RequestInit} [init]
    * @param {object} opts
-   * @param {number|string} opts.maxPrice  most USDC to pay for this one request (required)
+   * @param {number|string} opts.maxPrice  most USDG to pay for this one request (required)
    * @returns {Promise<{response: Response, paid: null|{amount: string, payTo: string, settlement: object|null}}>}
    */
   async x402Fetch(url, init = {}, { maxPrice } = {}) {
@@ -457,7 +463,7 @@ export class Otterly {
 
   /**
    * Charge for your own endpoint with x402. Payments go to `payTo` (defaults to this wallet).
-   * With no facilitatorUrl, this wallet submits the USDC transfer itself (needs a little ETH for gas).
+   * With no facilitatorUrl, this wallet submits the USDG transfer itself (needs a little ETH for gas).
    */
   paywall({ price, payTo = this.address, description, facilitatorUrl, maxTimeoutSeconds } = {}) {
     if (!payTo) throw new Error('Pass payTo or a privateKey.');

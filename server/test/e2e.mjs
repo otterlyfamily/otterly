@@ -23,7 +23,7 @@ const send = async (address, abi, functionName, args) => {
 const bal = (a) => pub.readContract({ address: USDC_ADDRESS, abi: usdcAbi, functionName: 'balanceOf', args: [a] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const U = 1_000_000n;
-const RATE = 830_000; // 0.69 × 1.20 = 0.828 → rounded up to 0.83 USDC/h
+const RATE = 830_000; // 0.69 × 1.20 = 0.828 → rounded up to 0.83 USDG/h
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOtterlyTestKeyOtterlyTestKeyOtterly agent@otterly';
 
 const { srv, pods } = await fakeRunpod(9999);
@@ -103,7 +103,7 @@ try {
   assert.ok(paid >= 138_334n && paid < 140_000n, `treasury got ${paid}`);
   assert.equal(paid + back, 10n * U);
   assert.equal(podFor(a), undefined, 'pod terminated');
-  console.log(`✓ buyer stop: charged ${paid} micro-USDC for 10 min, refunded ${back}`);
+  console.log(`✓ buyer stop: charged ${paid} micro-USDG for 10 min, refunded ${back}`);
 
   // --- session B: never started, buyer stops for a full refund ---
   const b = await open();
