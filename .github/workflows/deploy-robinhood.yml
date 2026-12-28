@@ -41,8 +41,16 @@ jobs:
           NEW_OWNER: ${{ vars.NEW_OWNER }}
           KEEP_ESCROW: ${{ inputs.keep_escrow }}
         run: |
+          set -o pipefail
           [ -z "$KEEP_ESCROW" ] && unset KEEP_ESCROW
           if [ -z "$PRIVATE_KEY" ]; then echo "::error::Add the PRIVATE_KEY secret first"; exit 1; fi
+          # Accept a key pasted with or without 0x, or with stray spaces or line breaks
+          PRIVATE_KEY=$(printf %s "$PRIVATE_KEY" | tr -d '[:space:]')
+          case "$PRIVATE_KEY" in 0x*|0X*) PRIVATE_KEY="0x${PRIVATE_KEY:2}" ;; *) PRIVATE_KEY="0x$PRIVATE_KEY" ;; esac
+          if ! printf %s "$PRIVATE_KEY" | grep -qE '^0x[0-9a-fA-F]{64}$'; then
+            echo "::error::PRIVATE_KEY is not a private key. It must be 64 hex characters (with or without 0x), not a seed phrase and not a wallet address"; exit 1
+          fi
+          export PRIVATE_KEY
           if [ -z "$OPERATOR" ]; then echo "::error::Add the COMPUTE_OPERATOR variable"; exit 1; fi
           [ -z "$TREASURY" ] && unset TREASURY
           [ -z "$NEW_OWNER" ] && unset NEW_OWNER
