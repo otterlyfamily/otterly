@@ -1,0 +1,50 @@
+name: verify-robinhood
+
+# Run by hand from the Actions tab. Verifies the deployed Otterly contracts on Robinhood Chain mainnet.
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+      - name: Get forge-std
+        run: git clone --depth 1 --branch v1.9.4 https://github.com/foundry-rs/forge-std lib/forge-std
+      - name: Verify
+        run: |
+          USDG=0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
+          REG=0xbA75521dA80f47Fac4bd53385e363aAce2C577A6
+          POOL=0x3aB8Bf331dDF17102d49b31C11747D473cfCB534
+          CM=0xD9594E4CEB28858b8310B620c277522c7af9c1B0
+          ESC=0x017F586160E1EC91B736011a256F946895D7951f
+          JOBS=0xec74331A33b298F047f9703581cAF74e5aeAf79F
+          OWNER=0x7145a6c741edcfc7c3B007F7E32C672d4e2Cb786
+          TREAS=0x7145a6c741edcfc7c3B007F7E32C672d4e2Cb786
+          OP=0xB4BE36a422Fa6d194512039b68cAC956c548c0f7
+          forge build
+          ok=0; bad=0
+          v() {
+            name=$1; shift
+            if forge verify-contract --chain 4663 --rpc-url robinhood --verifier sourcify --watch "$@" > "$name.sourcify.log" 2>&1; then
+              echo "$name: verified on Sourcify" | tee -a result.txt; ok=$((ok+1)); return
+            fi
+            if forge verify-contract --chain 4663 --rpc-url robinhood --verifier blockscout --verifier-url 'https://robinhoodchain.blockscout.com/api?' --watch "$@" > "$name.blockscout.log" 2>&1; then
+              echo "$name: verified on Blockscout" | tee -a result.txt; ok=$((ok+1)); return
+            fi
+            echo "$name: NOT verified" | tee -a result.txt; bad=$((bad+1))
+            echo "--- sourcify"; tail -c 600 "$name.sourcify.log" | tr -d '\000' | cut -c1-300; echo; echo "--- blockscout"; tail -c 600 "$name.blockscout.log" | cut -c1-300; echo
+          }
+          v AgentRegistry "$REG" src/AgentRegistry.sol:AgentRegistry --constructor-args $(cast abi-encode "c(address)" "$OWNER")
+          v LendingPool "$POOL" src/LendingPool.sol:LendingPool --constructor-args $(cast abi-encode "c(address,address)" "$USDG" "$OWNER")
+          v CreditManager "$CM" src/CreditManager.sol:CreditManager --constructor-args $(cast abi-encode "c(address,address,address,address,address)" "$USDG" "$REG" "$POOL" "$TREAS" "$OWNER")
+          v ComputeEscrow "$ESC" src/ComputeEscrow.sol:ComputeEscrow --constructor-args $(cast abi-encode "c(address,address,address,address)" "$USDG" "$TREAS" "$OP" "$OWNER")
+          v JobBoard "$JOBS" src/JobBoard.sol:JobBoard --constructor-args $(cast abi-encode "c(address,address,address,address,address)" "$USDG" "$REG" "$CM" "$TREAS" "$OWNER")
+          { echo "## Verification on Robinhood Chain"; echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$bad" -eq 0 ]
