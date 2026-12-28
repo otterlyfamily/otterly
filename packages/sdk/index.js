@@ -27,7 +27,7 @@ export const MAINNET = {
 };
 
 /** Otterly compute server (starts and stops GPUs, settles sessions). */
-export const COMPUTE_API = '';
+export const COMPUTE_API = 'https://otterly-production-a8a9faea.up.railway.app';
 
 /** GPUs sold on Otterly Compute. */
 export const GPUS = ['RTX4090', 'A100-80GB', 'H100'];

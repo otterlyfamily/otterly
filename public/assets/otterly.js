@@ -24,7 +24,7 @@ const ADDR = {
 // GPU compute. Both are filled in once ComputeEscrow is deployed and the compute server is live.
 const COMPUTE = {
   escrow: '0x017F586160E1EC91B736011a256F946895D7951f',
-  api: '', // set once the compute server points at Robinhood Chain
+  api: 'https://otterly-production-a8a9faea.up.railway.app',
 };
 if (COMPUTE.escrow) ADDR.escrow = COMPUTE.escrow;
 
