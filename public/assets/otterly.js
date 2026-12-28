@@ -842,6 +842,11 @@ async function pageAgents() {
 }
 
 // ---------- boot ----------
+$$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+  const label = b.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy'; }
+  setTimeout(() => { b.textContent = label; }, 1600);
+}));
 $$('[data-connect]').forEach((b) => b.addEventListener('click', guard(async () => { if (account) disconnect(); else await connect(); })));
 if (window.ethereum && window.ethereum.on) window.ethereum.on('accountsChanged', (accs) => { if (account && (!accs[0] || accs[0].toLowerCase() !== account.toLowerCase())) disconnect(); });
 const page = document.body.dataset.page;

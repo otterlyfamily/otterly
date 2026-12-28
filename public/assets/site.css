@@ -47,6 +47,10 @@ header{position:sticky;top:0;z-index:30;background:rgba(245,238,227,.92);backdro
 .connect{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .ca{margin-top:20px;display:inline-flex;gap:10px;align-items:center;background:#FFF6E8;border:2px dashed var(--ink);border-radius:14px;padding:8px 14px;font-weight:700;font-size:15px}
 .ca b{font-family:Fredoka,sans-serif}
+.ca{flex-wrap:wrap;justify-content:center;max-width:100%}
+.ca code{font-size:13px;word-break:break-all;user-select:all}
+.ca-copy{font:inherit;font-weight:800;font-size:14px;color:inherit;background:#E6D3B3;border:2px solid var(--ink);border-radius:999px;padding:6px 16px;min-height:36px;cursor:pointer}
+.ca-copy:hover{background:#D7BF98}
 @media(max-width:759px){
  .banner{background:#CDDFD7}
  .banner>picture{padding-top:0}
