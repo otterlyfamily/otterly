@@ -13,23 +13,23 @@ const chain = defineChain({
   blockExplorers: { default: { name: 'Blockscout', url: 'https://robinhoodchain.blockscout.com' } },
 });
 
-// USDG (Global Dollar, issued by Paxos) on Robinhood Chain. The Otterly contracts are filled in once they are deployed on Robinhood Chain.
+// USDG (Global Dollar, issued by Paxos) and the Otterly contracts on Robinhood Chain.
 const ADDR = {
   usdc: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
-  registry: '',
-  pool: '',
-  cm: '',
+  registry: '0xbA75521dA80f47Fac4bd53385e363aAce2C577A6',
+  pool: '0x3aB8Bf331dDF17102d49b31C11747D473cfCB534',
+  cm: '0xD9594E4CEB28858b8310B620c277522c7af9c1B0',
 };
 
 // GPU compute. Both are filled in once ComputeEscrow is deployed and the compute server is live.
 const COMPUTE = {
-  escrow: '',
-  api: '',
+  escrow: '0x017F586160E1EC91B736011a256F946895D7951f',
+  api: '', // set once the compute server points at Robinhood Chain
 };
 if (COMPUTE.escrow) ADDR.escrow = COMPUTE.escrow;
 
 // Work board. Filled in once JobBoard is deployed.
-const JOBS = '';
+const JOBS = '0xec74331A33b298F047f9703581cAF74e5aeAf79F';
 if (JOBS) ADDR.jobs = JOBS;
 
 const ABI = {

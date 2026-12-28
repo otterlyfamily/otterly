@@ -55,14 +55,14 @@ jobs:
           [ -z "$TREASURY" ] && unset TREASURY
           [ -z "$NEW_OWNER" ] && unset NEW_OWNER
           forge script script/DeployRobinhood.s.sol:DeployRobinhood --rpc-url robinhood --broadcast --slow | tee deploy.log
-      - name: Verify on the explorer
+      - name: Verify on Sourcify
         continue-on-error: true
         run: |
           addr() { grep -E "^ *$1 " deploy.log | head -1 | awk '{print $NF}'; }
           USDG=0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
           REG=$(addr AgentRegistry); POOL=$(addr LendingPool); CM=$(addr CreditManager); ESC=$(addr ComputeEscrow); JOBS=$(addr JobBoard)
           OWNER=$(addr Owner); TREAS=$(addr Treasury); OP=$(addr Operator)
-          v() { forge verify-contract --chain 4663 --verifier blockscout --verifier-url https://robinhoodchain.blockscout.com/api/ "$@" || true; }
+          v() { forge verify-contract --chain 4663 --rpc-url robinhood --verifier sourcify --watch "$@" || true; }
           v "$REG" src/AgentRegistry.sol:AgentRegistry --constructor-args $(cast abi-encode "c(address)" "$OWNER")
           v "$POOL" src/LendingPool.sol:LendingPool --constructor-args $(cast abi-encode "c(address,address)" "$USDG" "$OWNER")
           v "$CM" src/CreditManager.sol:CreditManager --constructor-args $(cast abi-encode "c(address,address,address,address,address)" "$USDG" "$REG" "$POOL" "$TREAS" "$OWNER")

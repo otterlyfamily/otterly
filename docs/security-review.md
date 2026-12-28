@@ -8,11 +8,11 @@ This is an internal review by the team, not a third-party audit. It lists the sc
 
 | Contract | File | Robinhood Chain address |
 |---|---|---|
-| AgentRegistry | `contracts/src/AgentRegistry.sol` | Not deployed yet |
-| LendingPool | `contracts/src/LendingPool.sol` | Not deployed yet |
-| CreditManager | `contracts/src/CreditManager.sol` | Not deployed yet |
-| ComputeEscrow | `contracts/src/ComputeEscrow.sol` | Not deployed yet |
-| JobBoard | `contracts/src/JobBoard.sol` | Not deployed yet |
+| AgentRegistry | `contracts/src/AgentRegistry.sol` | `0xbA75521dA80f47Fac4bd53385e363aAce2C577A6` |
+| LendingPool | `contracts/src/LendingPool.sol` | `0x3aB8Bf331dDF17102d49b31C11747D473cfCB534` |
+| CreditManager | `contracts/src/CreditManager.sol` | `0xD9594E4CEB28858b8310B620c277522c7af9c1B0` |
+| ComputeEscrow | `contracts/src/ComputeEscrow.sol` | `0x017F586160E1EC91B736011a256F946895D7951f` |
+| JobBoard | `contracts/src/JobBoard.sol` | `0xec74331A33b298F047f9703581cAF74e5aeAf79F` |
 | Shared library | `contracts/src/lib/Base.sol` (SafeTransfer, two-step Owned, ReentrancyGuard) | — |
 
 Off-chain parts with funds impact: `server/` (compute operator, settles GPU sessions) and `packages/sdk/x402.js` (signs and settles EIP-3009 payments).
